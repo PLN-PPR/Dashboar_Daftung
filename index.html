@@ -3,7 +3,7 @@
 <head>
   <script id="dashboard-cache-version">
     (() => {
-      const APP_VERSION = '7.17.2.8.9';
+      const APP_VERSION = '7.17.2.8.10';
       window.DASHBOARD_VERSION = APP_VERSION;
 
       try {
@@ -45,7 +45,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="dashboard-version" content="7.17.2.8.9-wag-report">
+  <meta name="dashboard-version" content="7.17.2.8.10-wag-report">
   <title>Monitoring Daftar Tunggu PLN</title>
   <!-- V7.17.2.4 NAMA UID -->
 
@@ -5151,10 +5151,21 @@ function wagF(v,dec=0){ return new Intl.NumberFormat('id-ID',{minimumFractionDig
 function wagStatus(t){const el=document.getElementById('wagStatus'); if(el)el.textContent=t;}
 function wagRows(){return Array.isArray(currentUidRows)?currentUidRows:[];}
 function wagRatioRows(){return wagRows().map(r=>({name:String(r.NAMA_UID||r.nama||r.KDUID||r.uid||'-'),total:wagNum(r.total??r.TOTAL),over:wagNum(r.over??r.OVER_SLA),ratio:wagNum(r.rasio??r.RASIO),status:String(r.status??r.STATUS??'').toUpperCase()}));}
+// Format BLTH YYYYMM hanya untuk tampilan WAG; nilai aslinya tetap dipakai oleh filter/API.
+function wagPeriode(blth){
+ const value=String(blth??'').trim();
+ const match=value.match(/^(\d{4})(0[1-9]|1[0-2])$/);
+ if(!match)return value||'-';
+ const names=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+ return 'Bulan '+names[Number(match[2])-1]+' Tahun '+match[1];
+}
+function wagCurrentPeriode(){
+ return wagPeriode(window.wagLastBlth||document.getElementById('filterBLTH')?.value||'');
+}
 function wagFilters(){
  const ids=['filterBLTH','filterUID','filterSegmen','filterTransaksi'];
  const names=['BLTH','UID','Segmen','Transaksi'];
- return ids.map((id,i)=>{const e=document.getElementById(id); const o=e&&e.selectedOptions&&e.selectedOptions[0];return names[i]+': '+(o?o.textContent.trim():(e?.value||'Semua'));}).join(' | ');
+ return ids.map((id,i)=>{const e=document.getElementById(id); const o=e&&e.selectedOptions&&e.selectedOptions[0];return names[i]+': '+(i===0?wagPeriode(e?.value||''):(o?o.textContent.trim():(e?.value||'Semua')));}).join(' | ');
 }
 function makeWagNarrative(){
  const s=window.wagLastSummary;
@@ -5165,7 +5176,7 @@ function makeWagNarrative(){
  const yellow=rows.filter(r=>r.ratio>=.015&&r.ratio<.02).length;
  const green=rows.filter(r=>r.ratio<.015).length;
  const top=rows.slice(0,5).map((r,i)=>`${i+1}. ${r.name}: ${wagF(r.ratio*100,2)}% (${wagF(r.total)} PLG)`).join('\n');
- return `*MONITORING DAFTAR TUNGGU (DAFTUNG)*\n*Posisi BLTH ${window.wagLastBlth||document.getElementById('filterBLTH')?.value||'-'}*\n${wagFilters()}\n\n*REKAP DAFTUNG*\n• Total Daftung: *${wagF(total)} PLG*\n• Sesuai SLA: *${wagF(sesuai)} PLG* (${total?wagF(sesuai/total*100,2):'0,00'}%)\n• Over SLA: *${wagF(over)} PLG* (${total?wagF(over/total*100,2):'0,00'}%)\n• Delta Daya: *${wagF(wagNum(s.delta)/1000000,2)} MVA*\n• Potensi Penjualan: *${wagF(wagNum(s.kwh)/1000000,2)} GWh*\n\n*PEMETAAN RASIO UID/UIW*\n🔴 Rasio ≥2,00%: ${red} UID\n🟡 Rasio 1,50% s.d. <2,00%: ${yellow} UID\n🟢 Rasio <1,50%: ${green} UID\n\n*RASIO DAFTUNG TERTINGGI*\n${top||'Data UID belum tersedia'}\n\n*TINDAK LANJUT*\nMohon masing-masing unit melakukan evaluasi saldo Daftung, memprioritaskan penyelesaian Over SLA, dan memutakhirkan status permohonan.\n\n*Sumber: Dashboard Monitoring Daftung PLN*`;
+ return `*MONITORING DAFTAR TUNGGU (DAFTUNG)*\n*Posisi ${wagCurrentPeriode()}*\n${wagFilters()}\n\n*REKAP DAFTUNG*\n• Total Daftung: *${wagF(total)} PLG*\n• Sesuai SLA: *${wagF(sesuai)} PLG* (${total?wagF(sesuai/total*100,2):'0,00'}%)\n• Over SLA: *${wagF(over)} PLG* (${total?wagF(over/total*100,2):'0,00'}%)\n• Delta Daya: *${wagF(wagNum(s.delta)/1000000,2)} MVA*\n• Potensi Penjualan: *${wagF(wagNum(s.kwh)/1000000,2)} GWh*\n\n*PEMETAAN RASIO UID/UIW*\n🔴 Rasio ≥2,00%: ${red} UID\n🟡 Rasio 1,50% s.d. <2,00%: ${yellow} UID\n🟢 Rasio <1,50%: ${green} UID\n\n*RASIO DAFTUNG TERTINGGI*\n${top||'Data UID belum tersedia'}\n\n*TINDAK LANJUT*\nMohon masing-masing unit melakukan evaluasi saldo Daftung, memprioritaskan penyelesaian Over SLA, dan memutakhirkan status permohonan.\n\n*Sumber: Dashboard Monitoring Daftung PLN*`;
 }
 function refreshWagNarrative(){ const e=document.getElementById('wagNarrative');if(e)e.value=makeWagNarrative(); }
 async function copyWagNarrative(){
@@ -5229,7 +5240,7 @@ async function createWagImage(){
    const ctx=canvas.getContext('2d');ctx.fillStyle='#f4f8fb';ctx.fillRect(0,0,width,height);
    ctx.fillStyle='#005d9e';ctx.fillRect(0,0,width,185);
    ctx.fillStyle='#fff';ctx.font='bold 34px Arial';ctx.fillText((document.getElementById('wagTitle').value||'MONITORING DAFTUNG').slice(0,57),pad,78);
-   ctx.font='23px Arial';ctx.fillText('BLTH '+(window.wagLastBlth||'-')+'  •  Monitoring UID/UIW',pad,125);
+   ctx.font='23px Arial';ctx.fillText(wagCurrentPeriode()+'  •  Monitoring UID/UIW',pad,125);
    ctx.fillStyle='#17324d';ctx.font='21px Arial';let y=230;
    y=wagPaintText(ctx,wagFilters(),pad,y,1080,30)+20;
    const s=window.wagLastSummary, total=wagNum(s.total),over=wagNum(s.over),sesuai=wagNum(s.sesuai);
